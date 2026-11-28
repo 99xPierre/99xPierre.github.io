@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#06080b">
+<title>个人资产配置助手</title>
+<style>
+  :root{
+    --bg:#06080b;
+    --line:#1d2733;
+    --txt:#e6edf3;
+    --muted:#8493a3;
+    --green:#3ee08f;
+    --red:#ff4d5e;
+    --amber:#ffc857;
+    --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #10202b 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 110%, #1a1020 0%, transparent 55%),
+      var(--bg);
+    color:var(--txt);
+    font-family:"Segoe UI", system-ui, -apple-system, "Microsoft YaHei", sans-serif;
+    overflow:hidden;
+    user-select:none;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .screen{
+    position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    padding:24px;
+    opacity:0; pointer-events:none;
+    transition:opacity .35s ease;
+  }
+  .screen.active{ opacity:1; pointer-events:auto; }
+
+  /* ---------- 开始页 ---------- */
+  .start-box{ text-align:center; max-width:680px; }
+  .kicker{
+    font-family:var(--mono); font-size:11px; letter-spacing:.24em;
+    color:var(--muted); text-transform:uppercase;
+    overflow-wrap:anywhere;
+  }
+  .start-title{
+    font-size:clamp(1.9rem, 6.4vw, 3.2rem);
+    margin:.18em 0 .1em; letter-spacing:.01em; font-weight:800;
+    background:linear-gradient(180deg,#ffffff,#9fb3c8);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .start-sub{ color:var(--muted); margin:0 0 24px; font-size:15px; }
+  .pills{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:26px; }
+  .pills span{
+    font-family:var(--mono); font-size:11px; color:var(--green);
+    border:1px solid rgba(62,224,143,.25); background:rgba(62,224,143,.06);
+    padding:5px 10px; border-radius:999px;
+  }
+  .start-stat{ font-family:var(--mono); font-size:13px; color:var(--muted); margin-bottom:22px; }
+  .start-stat b{ color:var(--amber); }
+
+  button{ font:inherit; color:var(--txt); cursor:pointer; }
+  .primary{
+    background:var(--green); color:#04140b; border:0; font-weight:800;
+    padding:14px 26px; border-radius:10px; font-size:15px;
+    box-shadow:0 0 0 1px rgba(62,224,143,.35), 0 10px 30px rgba(62,224,143,.18);
+    transition:transform .15s ease, box-shadow .2s ease;
+  }
+  .primary:hover{ transform:translateY(-1px); box-shadow:0 0 0 1px rgba(62,224,143,.5), 0 14px 40px rgba(62,224,143,.28); }
+  .primary:active{ transform:translateY(1px); }
+  .fineprint{ margin-top:22px; font-size:11px; color:#5a6675; }
+
+  /* ---------- 进度页 ---------- */
+  .run-box{ width:min(760px, 100%); }
+  .hud{
+    display:flex; justify-content:space-between; gap:16px;
+    font-family:var(--mono); font-size:11px; letter-spacing:.1em;
+    color:var(--muted); text-transform:uppercase; margin-bottom:18px;
+  }
+  .hud em{ font-style:normal; color:var(--green); }
+  .hud-right b{ color:var(--amber); }
+  .hud-right .dot{ opacity:.4; margin:0 7px; }
+  .pct-line{ display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
+  .pct{
+    font-family:var(--mono); font-size:clamp(2.6rem, 9vw, 4.4rem);
+    font-weight:700; letter-spacing:-.02em; line-height:1;
+    font-variant-numeric:tabular-nums;
+  }
+  #reset-flag{
+    display:none; font-family:var(--mono); font-size:13px;
+    color:var(--red); letter-spacing:.04em;
+    text-shadow:0 0 18px rgba(255,77,94,.35);
+  }
+  #reset-flag.show{ display:inline-block; }
+  .bar{
+    height:10px; border-radius:999px; background:#121a23;
+    overflow:hidden; margin:16px 0 10px; border:1px solid #1b2632;
+  }
+  .fill{
+    height:100%; width:0%; border-radius:999px;
+    background:linear-gradient(90deg,#1fb874,#3ee08f);
+    transition:background .4s ease;
+  }
+  .fill.stalled{
+    background:linear-gradient(90deg,#ff4d5e,#ffc857);
+    animation:pulse 1.4s ease-in-out infinite;
+  }
+  .fill.dead{
+    background:linear-gradient(90deg,#7a1220,#ff4d5e);
+    animation:deadPulse 1.8s ease-in-out infinite;
+  }
+  .pct.dead{ color:var(--red); text-shadow:0 0 28px rgba(255,77,94,.4); }
+  @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.55} }
+  @keyframes deadPulse{ 0%,100%{opacity:1} 50%{opacity:.7} }
+  .eta{ font-family:var(--mono); font-size:12px; color:var(--muted); margin-bottom:16px; }
+
+  .log{
+    list-style:none; margin:0; padding:0;
+    max-height:36vh; overflow-y:auto; scrollbar-width:thin;
+    scrollbar-color:#24303d transparent;
+  }
+  .line{
+    display:flex; align-items:center; gap:10px; padding:7px 0;
+    font-size:13px; color:var(--muted);
+    border-bottom:1px solid rgba(255,255,255,.03);
+  }
+  .line.done{ color:#c7d2de; }
+  .line .lbl{ flex:1; }
+  .line .st{ font-family:var(--mono); font-size:11px; color:#5a6675; }
+  .spin{
+    width:12px; height:12px; flex:none;
+    border:2px solid #2a3644; border-top-color:var(--green);
+    border-radius:50%; animation:spin .7s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg) } }
+  .ok{ color:var(--green); font-size:12px; width:12px; text-align:center; flex:none; }
+
+  /* 崩溃报错 */
+  .line.err{ color:#ff8a94; border-bottom-color:rgba(255,77,94,.07); }
+  .line.err .tag{
+    font-family:var(--mono); font-size:9px; letter-spacing:.06em;
+    color:#ff4d5e; border:1px solid rgba(255,77,94,.35);
+    background:rgba(255,77,94,.08);
+    padding:1px 5px; border-radius:4px; flex:none;
+  }
+  .line.err .lbl{ font-family:var(--mono); font-size:11.5px; }
+  .line.err .st{ color:#7a2b33; }
+  .line.err.fatal{ background:rgba(255,77,94,.06); }
+  .line.err.fatal .lbl{ color:#ffd7da; }
+  .line.err.fatal .tag{ color:#fff; background:var(--red); border-color:var(--red); }
+
+  /* 假计算过程 */
+  .calc{
+    display:flex; align-items:baseline; gap:8px;
+    font-family:var(--mono); font-size:11.5px; color:#6b7887;
+    padding:3px 0 3px 22px;
+    animation:calcIn .25s ease;
+  }
+  .calc .arrow{ color:#3d4a58; }
+  .calc .c-lbl{ flex:1; }
+  .calc .c-val{ color:#9fb3c8; font-variant-numeric:tabular-nums; }
+  @keyframes calcIn{
+    from{ opacity:0; transform:translateY(-2px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+
+  .ask{
+    margin:10px 0; padding:14px; border:1px solid var(--line);
+    border-radius:12px; background:#0a0f15;
+  }
+  .ask .q{ font-size:14px; margin-bottom:10px; color:#dbe4ee; }
+  .ask .opts{ display:flex; gap:8px; flex-wrap:wrap; }
+  .ask .opts button{
+    background:#131c26; border:1px solid #24303d; color:#cfd8e3;
+    padding:8px 14px; border-radius:8px; font-size:13px; transition:.15s;
+  }
+  .ask .opts button:hover:not(:disabled){ border-color:var(--green); color:var(--green); }
+  .ask .opts button.picked{ border-color:var(--green); color:var(--green); background:rgba(62,224,143,.08); }
+  .ask .opts button:disabled{ opacity:.5; cursor:default; }
+  .ask .note{ margin-top:10px; font-size:11px; color:var(--green); font-family:var(--mono); }
+
+  /* ---------- 失败页 ---------- */
+  .fail-box{ text-align:center; max-width:720px; }
+  .fail-code{ font-family:var(--mono); font-size:10px; letter-spacing:.22em; color:#5a6675; }
+  .fail-title{
+    font-family:var(--mono); font-size:clamp(2rem, 7vw, 3.8rem);
+    color:var(--red); margin:.25em 0 .1em; letter-spacing:.02em;
+    text-shadow:0 0 34px rgba(255,77,94,.35);
+  }
+  .fail-sub{ font-size:clamp(1.05rem, 3.4vw, 1.4rem); color:#cfd8e3; margin:0 0 6px; }
+  .fail-stat{ font-family:var(--mono); font-size:13px; color:var(--muted); margin:20px 0 0; }
+  .fail-stat b{ color:var(--amber); }
+  .fail-actions{ display:flex; gap:14px; justify-content:center; margin-top:28px; flex-wrap:wrap; }
+  #exit{
+    background:transparent; border:1px solid #2a3644; color:#8b98a5;
+    padding:14px 26px; border-radius:10px; font-size:15px;
+  }
+  #exit:hover{ border-color:#3a4a5c; color:#cfd8e3; }
+  #exit.loose{
+    position:fixed; z-index:60;
+    transition:left .12s ease, top .12s ease;
+    box-shadow:0 12px 30px rgba(0,0,0,.5);
+    background:#0d141c;
+  }
+  .fail-foot{ margin-top:26px; font-family:var(--mono); font-size:11px; color:#5a6675; }
+  .fail-brand{ margin-top:10px; font-family:var(--mono); font-size:10px; color:#3f4b59; letter-spacing:.08em; }
+
+  .shake{ animation:shake .32s ease; }
+  @keyframes shake{
+    0%,100%{ transform:translate(0) }
+    20%{ transform:translate(-6px,2px) }
+    40%{ transform:translate(6px,-2px) }
+    60%{ transform:translate(-4px,-1px) }
+    80%{ transform:translate(4px,1px) }
+  }
+
+  /* ---------- 自由页 ---------- */
+  .free-box{ text-align:center; max-width:560px; }
+  .free-box h1{
+    font-size:clamp(2.2rem, 7vw, 3.4rem); margin:.2em 0 .3em;
+    color:var(--green); font-weight:800;
+  }
+  .free-box p{ color:var(--muted); font-size:14px; line-height:1.8; }
+  .free-box b{ color:#cfd8e3; }
+  #again{
+    margin-top:18px; background:transparent; border:1px solid #2a3644;
+    color:#8b98a5; padding:12px 22px; border-radius:10px;
+  }
+  #again:hover{ color:var(--txt); border-color:#3a4a5c; }
+
+  /* ---------- 覆盖层 ---------- */
+  #dead-glow{
+    position:fixed; inset:0; pointer-events:none; z-index:5; opacity:0;
+    transition:opacity 1.4s ease;
+    background:radial-gradient(120% 90% at 50% 50%, transparent 38%, rgba(255,26,48,.2) 100%);
+  }
+  #dead-glow.on{ opacity:1; }
+  #flash{
+    position:fixed; inset:0; background:#fff; opacity:0;
+    pointer-events:none; z-index:100;
+  }
+  .overlay{
+    position:fixed; inset:0; z-index:90;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:22px; padding:24px; text-align:center;
+    background:rgba(4,6,9,.94);
+    opacity:0; pointer-events:none; transition:opacity .25s;
+  }
+  .overlay.show{ opacity:1; pointer-events:auto; }
+  .overlay p{ color:#cfd8e3; font-size:15px; }
+  #escape-hint{
+    position:fixed; right:18px; bottom:14px; z-index:95;
+    font-size:12px; color:#4d5a68; cursor:pointer;
+    opacity:0; pointer-events:none;
+    transition:opacity .8s ease, color .2s;
+    border-bottom:1px dashed rgba(255,255,255,.12); padding-bottom:2px;
+  }
+  #escape-hint.show{ opacity:1; pointer-events:auto; }
+  #escape-hint:hover{ color:#8b98a5; }
+  #toast{
+    position:fixed; left:50%; bottom:84px; transform:translate(-50%, 8px);
+    z-index:80; background:#151d27; border:1px solid #24303d;
+    color:#cfd8e3; font-size:13px; padding:10px 16px; border-radius:9px;
+    opacity:0; pointer-events:none; transition:.25s; max-width:80vw;
+  }
+  #toast.show{ opacity:1; transform:translate(-50%, 0); }
+
+  body.paused .spin,
+  body.paused .fill{ animation-play-state:paused; }
+
+  @media (prefers-reduced-motion: reduce){
+    .spin{ animation:none; }
+    .fill.stalled{ animation:none; }
+    .fill.dead{ animation:none; }
+    .shake{ animation:none; }
+    .calc{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 开始 -->
+<section id="screen-start" class="screen active">
+  <div class="start-box">
+    <div class="kicker">Asset Allocation Console · v3.2.1-rc.7+build.20261122.4</div>
+    <h1 class="start-title">个人资产配置助手</h1>
+    <p class="start-sub">机构级资产诊断 · 约 1 分钟生成你的配置报告</p>
+    <div class="pills">
+      <span>机构级风控</span>
+      <span>银行级加密</span>
+      <span>持牌合规</span>
+    </div>
+    <div class="start-stat">已为 <b id="start-online">2,847</b> 位用户生成资产诊断报告</div>
+    <button id="start-btn" class="primary">开始资产诊断</button>
+    <p class="fineprint">本工具仅用于资产结构分析，不构成投资建议。</p>
+  </div>
+</section>
+
+<!-- 进度 -->
+<section id="screen-run" class="screen">
+  <div class="run-box">
+    <div class="hud">
+      <span>资产配置助手 <em>v3.2.1-rc.7</em></span>
+      <span class="hud-right">在线 <b id="online">2,847</b><span class="dot">·</span>已用时 <b id="clock">00:00</b></span>
+    </div>
+    <div class="pct-line">
+      <div class="pct" id="pct">0.00%</div>
+      <span id="reset-flag">[Connection Reset]</span>
+    </div>
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <div class="eta" id="eta">预计剩余时间：-- 秒</div>
+    <ul class="log" id="log"></ul>
+  </div>
+</section>
+
+<!-- 失败 -->
+<section id="screen-fail" class="screen">
+  <div class="fail-box" id="fail-box">
+    <div class="fail-code">ERR_ALLOCATION_ENGINE · 0x5F3A</div>
+    <h1 class="fail-title">Connection Failed</h1>
+    <p class="fail-sub">你被资本做局了</p>
+    <p class="fail-stat">你投入了 <b id="elapsed">0.0</b> 秒，获得 <b>¥0.00</b></p>
+    <div class="fail-actions">
+      <button id="retry" class="primary">重试</button>
+      <button id="exit">退出</button>
+    </div>
+    <p class="fail-foot">第 <span id="attempt">1</span> 次尝试 · 今日已有 <span id="online2">2,848</span> 人成功</p>
+    <p class="fail-brand">资本做局器 v2.0 · 你的时间已计入本期财报</p>
+  </div>
+</section>
+
+<!-- 自由 -->
+<section id="screen-free" class="screen">
+  <div class="free-box">
+    <div class="kicker">Session Closed</div>
+    <h1>你自由了。</h1>
+    <p>本次共被做局 <b id="free-loops">1</b> 次，累计投入 <b id="free-time">0</b> 秒，获得 <b>¥0.00</b>。</p>
+    <button id="again">再来一次</button>
+    <p class="fineprint">关掉这个页面也可以。真的。</p>
+  </div>
+</section>
+
+<div id="dead-glow"></div>
+<div id="flash"></div>
+
+<div id="reenter" class="overlay">
+  <p>资产诊断需要保持全屏运行，正在自动恢复全屏。若未恢复，请点击下方按钮。</p>
+  <button id="reenter-btn" class="primary">恢复全屏</button>
+</div>
+
+<div id="escape-hint">算了，走吧</div>
+<div id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (s) { return document.querySelector(s); };
+
+  /* 可暂停的 sleep：暂停期间不消耗剩余时长 */
+  var paused = false;
+  var pausedMs = 0;
+  var pauseStartedAt = 0;
+
+  function sleep(ms) {
+    return new Promise(function (resolve) {
+      var remaining = ms;
+      var last = performance.now();
+      function tick() {
+        var now = performance.now();
+        if (!paused) remaining -= now - last;
+        last = now;
+        if (remaining <= 0) { resolve(); return; }
+        setTimeout(tick, Math.min(Math.max(remaining, 16), 120));
+      }
+      tick();
+    });
+  }
+
+  function pauseFlow() {
+    if (paused || phase !== 'run') return;
+    paused = true;
+    pauseStartedAt = performance.now();
+    document.body.classList.add('paused');
+  }
+
+  function resumeFlow() {
+    if (!paused) return;
+    paused = false;
+    pausedMs += performance.now() - pauseStartedAt;
+    document.body.classList.remove('paused');
+  }
+
+  function activeElapsed() {
+    var now = performance.now();
+    var extra = paused ? (now - pauseStartedAt) : 0;
+    return now - startedAt - pausedMs - extra;
+  }
+
+  var screens = {
+    start: $('#screen-start'),
+    run: $('#screen-run'),
+    fail: $('#screen-fail'),
+    free: $('#screen-free')
+  };
+
+  var phase = 'start';
+  var allowExit = false;
+  var startedAt = 0;
+  var attempts = 0;
+  var totalElapsed = 0;
+  var fakeOnline = 2847;
+  var fakeToday = 2847;
+  var escapeUnlocked = false;
+  var escapeTimer = null;
+  var curPct = 0;
+  var running = false;
+  var exitArmed = false;
+  var dodgeCount = 0;
+  var toastTimer = null;
+
+  var logEl = $('#log');
+  var pctEl = $('#pct');
+  var fillEl = $('#fill');
+  var etaEl = $('#eta');
+  var clockEl = $('#clock');
+  var exitBtn = $('#exit');
+  var liveEl = $('#online');
+  var todayEls = [$('#start-online'), $('#online2')];
+
+  function fmt(n) { return n.toLocaleString('en-US'); }
+
+  function renderOnline() { liveEl.textContent = fmt(fakeOnline); }
+  function renderToday() {
+    todayEls.forEach(function (el) { el.textContent = fmt(fakeToday); });
+  }
+
+  /* 在线人数随机游走，偶尔小幅跳一下 */
+  function driftOnline() {
+    var d = Math.round((Math.random() - 0.5) * 7);
+    if (Math.random() < 0.12) {
+      d += (Math.random() < 0.5 ? -1 : 1) * (4 + Math.floor(Math.random() * 9));
+    }
+    fakeOnline = Math.max(2691, Math.min(2984, fakeOnline + d));
+    renderOnline();
+  }
+
+  function show(name) {
+    phase = name;
+    Object.keys(screens).forEach(function (k) {
+      screens[k].classList.toggle('active', k === name);
+    });
+    if (name !== 'fail') exitArmed = false;
+    updateEscapeHint();
+  }
+
+  function updateEscapeHint() {
+    $('#escape-hint').classList.toggle('show', phase === 'fail' && escapeUnlocked);
+  }
+
+  function renderPct(v) {
+    curPct = v;
+    var txt = v >= 99.99 ? v.toFixed(4) : v.toFixed(2);
+    pctEl.textContent = txt + '%';
+    fillEl.style.width = Math.min(v, 100) + '%';
+    fillEl.classList.toggle('stalled', v >= 99.99);
+  }
+
+  function tween(target, dur) {
+    return new Promise(function (resolve) {
+      var from = curPct;
+      var elapsed = 0;
+      var last = performance.now();
+      function frame() {
+        var now = performance.now();
+        if (!paused) elapsed += now - last;
+        last = now;
+        var k = Math.min(1, dur > 0 ? elapsed / dur : 1);
+        var e = 1 - Math.pow(1 - k, 3);
+        renderPct(from + (target - from) * e);
+        if (k < 1) requestAnimationFrame(frame); else resolve();
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  function scrollLog() { logEl.scrollTop = logEl.scrollHeight; }
+
+  function mkOk() {
+    var s = document.createElement('span');
+    s.className = 'ok';
+    s.textContent = '✓';
+    return s;
+  }
+
+  function addLine(text) {
+    var li = document.createElement('li');
+    li.className = 'line done';
+    li.innerHTML = '<span class="ok">✓</span><span class="lbl"></span><span class="st">完成</span>';
+    li.querySelector('.lbl').textContent = text;
+    logEl.appendChild(li);
+    scrollLog();
+  }
+
+  async function task(label, dur, target) {
+    var li = document.createElement('li');
+    li.className = 'line';
+    li.innerHTML = '<span class="spin"></span><span class="lbl"></span><span class="st">进行中</span>';
+    li.querySelector('.lbl').textContent = label;
+    logEl.appendChild(li);
+    scrollLog();
+
+    var remain = Math.max(1, Math.round((100 - curPct) / 1.45));
+    etaEl.textContent = '预计剩余时间：' + remain + ' 秒';
+
+    await tween(target, dur);
+
+    li.querySelector('.spin').replaceWith(mkOk());
+    li.querySelector('.st').textContent = '完成';
+    li.classList.add('done');
+    scrollLog();
+  }
+
+  /* 逐行打印假的中间计算结果，同时让进度条缓慢爬升 */
+  async function calc(lines, gap, to) {
+    var p = (to != null) ? tween(to, gap * lines.length) : null;
+    for (var i = 0; i < lines.length; i++) {
+      var li = document.createElement('li');
+      li.className = 'calc';
+      li.innerHTML = '<span class="arrow">›</span><span class="c-lbl"></span><span class="c-val"></span>';
+      li.querySelector('.c-lbl').textContent = lines[i][0];
+      li.querySelector('.c-val').textContent = lines[i][1];
+      logEl.appendChild(li);
+      scrollLog();
+      await sleep(gap);
+    }
+    if (p) await p;
+  }
+
+  function ask(question, options) {
+    return new Promise(function (resolve) {
+      var li = document.createElement('li');
+      li.className = 'ask';
+      li.innerHTML = '<div class="q"></div><div class="opts"></div>';
+      li.querySelector('.q').textContent = question;
+      var opts = li.querySelector('.opts');
+
+      options.forEach(function (o) {
+        var b = document.createElement('button');
+        b.textContent = o;
+        b.addEventListener('click', function () {
+          Array.prototype.forEach.call(opts.querySelectorAll('button'), function (x) { x.disabled = true; });
+          b.classList.add('picked');
+          var note = document.createElement('div');
+          note.className = 'note';
+          note.textContent = '已提交：' + o + ' · 已发送至数据中心';
+          li.appendChild(note);
+          sleep(650).then(resolve);
+        });
+        opts.appendChild(b);
+      });
+
+      logEl.appendChild(li);
+      scrollLog();
+    });
+  }
+
+  async function stall() {
+    var li = document.createElement('li');
+    li.className = 'line';
+    li.innerHTML = '<span class="spin"></span><span class="lbl">正在计算你的预期收益…</span><span class="st">99.99%</span>';
+    logEl.appendChild(li);
+    scrollLog();
+    etaEl.textContent = '预计剩余时间：0 秒';
+
+    var alive = true;
+    (async function () {
+      await sleep(3000);
+      if (!alive || phase !== 'run') return;
+      addLine('保持耐心，正在为你加速…');
+      await sleep(3500);
+      if (!alive || phase !== 'run') return;
+      addLine('正在做最后一步，请勿关闭页面…');
+      await sleep(3500);
+      if (!alive || phase !== 'run') return;
+      addLine('校验完成度 99.99% · 等待对端确认…');
+    })();
+
+    await tween(99.9, 2200);
+
+    var elapsed = 0;
+    var last = performance.now();
+    var dur = 15000;
+    await new Promise(function (resolve) {
+      function frame() {
+        var now = performance.now();
+        if (!paused) elapsed += now - last;
+        last = now;
+        var k = Math.min(1, elapsed / dur);
+        var v = 99.9 + 0.0999 * (1 - Math.exp(-k * 3.4));
+        renderPct(Math.min(v, 99.9999));
+        if (k < 1) requestAnimationFrame(frame); else resolve();
+      }
+      requestAnimationFrame(frame);
+    });
+    alive = false;
+
+    renderPct(99.9999);
+    li.querySelector('.st').textContent = '99.9999%';
+    etaEl.textContent = '预计剩余时间：0 秒（已持续 15 秒）';
+    await sleep(450);
+  }
+
+  function hex(n) {
+    var s = '';
+    for (var i = 0; i < n; i++) s += '0123456789ABCDEF'[Math.floor(Math.random() * 16)];
+    return s;
+  }
+
+  function addErr(level, text) {
+    var li = document.createElement('li');
+    li.className = 'line err' + (level === 'FATAL' ? ' fatal' : '');
+    li.innerHTML = '<span class="tag"></span><span class="lbl"></span><span class="st"></span>';
+    li.querySelector('.tag').textContent = level;
+    li.querySelector('.lbl').textContent = text;
+    li.querySelector('.st').textContent = '0x' + hex(6);
+    logEl.appendChild(li);
+    scrollLog();
+  }
+
+  /* 真的发一次请求，让它真的失败；失败原因原样写进日志 */
+  function probeNetwork() {
+    return new Promise(function (resolve) {
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        resolve('ETIMEDOUT · 连接超时');
+      }, 2600);
+
+      fetch('https://allocation-api.capital.invalid/v1/allocation/settle?tx=' + Date.now(), {
+        mode: 'no-cors',
+        cache: 'no-store',
+        credentials: 'omit'
+      }).then(function () {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve(null);
+      }).catch(function (e) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve((e && e.message) ? e.message : 'ERR_NAME_NOT_RESOLVED');
+      });
+    });
+  }
+
+  function renderDead() {
+    pctEl.classList.add('dead');
+    fillEl.classList.remove('stalled');
+    fillEl.classList.add('dead');
+    $('#reset-flag').classList.add('show');
+    $('#dead-glow').classList.add('on');
+  }
+
+  async function collapse() {
+    renderDead();
+    etaEl.textContent = '正在校验最终结果…';
+    await sleep(600);
+
+    var probe = probeNetwork();
+
+    var seq = [
+      ['ERROR', 'POST /v1/allocation/settle · socket hang up'],
+      ['ERROR', 'upstream 10.24.7.19:8443 connection refused'],
+      ['ERROR', 'ledger-sync: ECONNRESET · sequence gap at 0x' + hex(8)],
+      ['FATAL', 'allocation-engine: invariant violated · sum(weights) = 1.0004'],
+      ['ERROR', 'rollback failed · transaction 0x' + hex(12) + ' already committed'],
+      ['ERROR', '清算中心返回 503 Service Unavailable'],
+      ['ERROR', 'retry 1/3 · ETIMEDOUT after 30000ms'],
+      ['ERROR', 'retry 2/3 · ETIMEDOUT after 30000ms'],
+      ['ERROR', 'retry 3/3 · ETIMEDOUT after 30000ms'],
+      ['FATAL', 'connection pool exhausted · 0 / 64 available'],
+      ['ERROR', 'risk-guard: 无法回滚你的风险敞口'],
+      ['ERROR', 'report-writer: 报告第 42 页写入失败 · EIO'],
+      ['ERROR', 'DNS 解析失败 · allocation-api.capital.invalid'],
+      ['FATAL', 'kernel: 检测到不可恢复的账目不一致'],
+      ['ERROR', '正在尝试热备节点 10.24.7.20 … 无响应'],
+      ['FATAL', 'allocation-engine 已停止响应'],
+      ['ERROR', '正在为你保留本次计算结果（未保存）']
+    ];
+
+    for (var i = 0; i < seq.length; i++) {
+      addErr(seq[i][0], seq[i][1]);
+      if (i === 8) etaEl.textContent = '连接已中断 · 正在重试…';
+      if (i === 12) etaEl.textContent = '连接已中断 · 重试失败';
+      await sleep(110 + Math.random() * 130);
+    }
+
+    var reason = await probe;
+    if (reason) addErr('ERROR', 'net::' + reason);
+
+    etaEl.textContent = '连接已中断 · 无法恢复';
+    await sleep(1500);
+  }
+
+  async function runSequence() {
+    if (running) return;
+    running = true;
+    allowExit = false;
+    paused = false;
+    pausedMs = 0;
+    document.body.classList.remove('paused');
+    escapeUnlocked = false;
+    if (escapeTimer) { clearTimeout(escapeTimer); escapeTimer = null; }
+    updateEscapeHint();
+    startedAt = performance.now();
+    curPct = 0;
+    renderPct(0);
+    pctEl.classList.remove('dead');
+    fillEl.classList.remove('dead');
+    $('#reset-flag').classList.remove('show');
+    $('#dead-glow').classList.remove('on');
+    logEl.innerHTML = '';
+    clockEl.textContent = '00:00';
+    etaEl.textContent = '预计剩余时间：计算中…';
+    show('run');
+
+    addLine('安全通道已建立 · TLS 1.3 · 延迟 18ms');
+    await sleep(500);
+
+    await task('正在验证身份与账户权限…', 1800, 4);
+    await calc([
+      ['已获取账户记录', '1,284 条'],
+      ['持仓标的', '37 个']
+    ], 700, 6);
+
+    await task('正在读取近十年交易流水…', 2600, 10);
+    await calc([
+      ['已解析流水', '28,417 条'],
+      ['数据完整度', '99.7%'],
+      ['异常记录', '0 条']
+    ], 650, 13);
+
+    await task('正在构建风险因子矩阵…', 2800, 18);
+    await calc([
+      ['因子维度', '128 × 128'],
+      ['协方差估计', 'Ledoit-Wolf'],
+      ['计算耗时', '2.4s']
+    ], 700, 21);
+
+    await ask('你的风险偏好是？', ['稳健型', '激进型', '梭哈']);
+
+    await task('正在对齐监管合规要求…', 2600, 27);
+    await calc([
+      ['适用规则', '适当性管理办法'],
+      ['风险等级', 'R3'],
+      ['合规校验', '通过']
+    ], 700, 30);
+
+    await task('正在运行蒙特卡洛模拟…', 3200, 37);
+    await calc([
+      ['模拟路径', '10,000 次'],
+      ['置信区间', '95%'],
+      ['年化波动率', '14.6%']
+    ], 700, 40);
+
+    await ask('你能承受的最大回撤是？', ['5%', '20%', '全部，反正也没多少']);
+
+    await task('正在回测 2015–2025 年收益曲线…', 3000, 48);
+    await calc([
+      ['回测区间', '2,555 个交易日'],
+      ['夏普比率', '1.83'],
+      ['最大回撤', '-12.4%'],
+      ['胜率', '57.2%']
+    ], 650, 52);
+
+    await task('正在优化资产权重…', 2800, 58);
+    await calc([
+      ['有效前沿', '已求解'],
+      ['再平衡频率', '季度'],
+      ['调仓成本', '0.12%']
+    ], 700, 61);
+
+    await ask('如果项目失败，你愿意承担连带责任吗？', ['愿意', '非常愿意', '我已经没有可以失去的了']);
+
+    await task('正在计算你的预期收益…', 2600, 69);
+    await calc([
+      ['预期年化', '8.7%'],
+      ['下行风险', '3.1%'],
+      ['流动性评分', 'A']
+    ], 700, 72);
+
+    await task('正在生成资产诊断报告…', 2400, 80);
+    await calc([
+      ['报告页数', '42 页'],
+      ['图表', '18 张'],
+      ['结论', '待生成']
+    ], 650, 83);
+
+    await task('正在做最后一致性校验…', 2200, 89);
+    await task('正在同步至清算中心…', 2000, 96);
+
+    await stall();
+    await collapse();
+
+    running = false;
+    fail();
+  }
+
+  function fail() {
+    running = false;
+    var secs = activeElapsed() / 1000;
+    paused = false;
+    document.body.classList.remove('paused');
+    totalElapsed += secs;
+    attempts++;
+
+    $('#elapsed').textContent = secs.toFixed(1);
+    $('#attempt').textContent = attempts;
+
+    fakeToday += 1 + Math.floor(Math.random() * 2);
+    renderToday();
+    driftOnline();
+
+    show('fail');
+    flashOnce();
+    armExitButton();
+    unlockEscapeAfter(15000);
+  }
+
+  function flashOnce() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var f = $('#flash');
+    f.style.transition = 'none';
+    f.style.opacity = '1';
+    void f.offsetWidth; /* 强制重排，保证白色先真正画出来 */
+    requestAnimationFrame(function () {
+      f.style.transition = 'opacity 420ms ease-out';
+      f.style.opacity = '0';
+    });
+  }
+
+  function armExitButton() {
+    exitBtn.classList.remove('loose');
+    exitBtn.style.left = '';
+    exitBtn.style.top = '';
+    exitBtn.style.right = '';
+    exitBtn.style.bottom = '';
+    dodgeCount = 0;
+    exitArmed = true;
+  }
+
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function dodge(px, py) {
+    dodgeCount++;
+    exitBtn.classList.add('loose');
+
+    var pad = 16;
+    var w = exitBtn.offsetWidth || 90;
+    var h = exitBtn.offsetHeight || 46;
+    var maxX = Math.max(pad, innerWidth - w - pad);
+    var maxY = Math.max(pad, innerHeight - h - pad);
+    var safe = Math.min(320, Math.max(180, innerWidth * 0.3));
+    var x = pad;
+    var y = pad;
+    var tries = 0;
+
+    do {
+      x = pad + Math.random() * Math.max(0, maxX - pad);
+      y = pad + Math.random() * Math.max(0, maxY - pad);
+      tries++;
+    } while (tries < 60 && Math.hypot(x + w / 2 - px, y + h / 2 - py) < safe);
+
+    exitBtn.style.left = x + 'px';
+    exitBtn.style.top = y + 'px';
+
+    if (dodgeCount % 5 === 0) {
+      toast(pick([
+        '资本不同意你退出',
+        '再坚持一下，马上就好',
+        '你的退出申请已提交，预计 99 年处理',
+        '退出需要先完成一次财富自由'
+      ]));
+    }
+  }
+
+  window.addEventListener('pointermove', function (e) {
+    if (phase !== 'fail' || !exitArmed) return;
+    var r = exitBtn.getBoundingClientRect();
+    var cx = r.left + r.width / 2;
+    var cy = r.top + r.height / 2;
+    var dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+    var threshold = 110 + Math.min(dodgeCount * 12, 140);
+    if (dist < threshold) dodge(e.clientX, e.clientY);
+  }, { passive: true });
+
+  exitBtn.addEventListener('pointerdown', function (e) {
+    if (phase !== 'fail') return;
+    e.preventDefault();
+    dodge(e.clientX, e.clientY);
+  });
+
+  exitBtn.addEventListener('click', function () {
+    if (phase !== 'fail') return;
+    toast('退出失败：资本不同意');
+    var box = $('#fail-box');
+    box.classList.remove('shake');
+    void box.offsetWidth;
+    box.classList.add('shake');
+    dodge(innerWidth / 2, innerHeight / 2);
+  });
+
+  window.addEventListener('resize', function () {
+    if (phase !== 'fail' || !exitBtn.classList.contains('loose')) return;
+    var w = exitBtn.offsetWidth;
+    var h = exitBtn.offsetHeight;
+    var x = Math.min(parseFloat(exitBtn.style.left) || 0, Math.max(0, innerWidth - w - 16));
+    var y = Math.min(parseFloat(exitBtn.style.top) || 0, Math.max(0, innerHeight - h - 16));
+    exitBtn.style.left = Math.max(0, x) + 'px';
+    exitBtn.style.top = Math.max(0, y) + 'px';
+  });
+
+  function toast(msg) {
+    var t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1900);
+  }
+
+  function unlockEscapeAfter(ms) {
+    if (escapeTimer) return;
+    escapeTimer = setTimeout(function () {
+      escapeUnlocked = true;
+      updateEscapeHint();
+    }, ms);
+  }
+
+  async function goFullscreen() {
+    if (document.fullscreenElement) return;
+    try {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    } catch (e1) {
+      try {
+        await document.documentElement.requestFullscreen();
+      } catch (e2) { /* 浏览器不允许就继续，不阻断流程 */ }
+    }
+  }
+
+  document.addEventListener('fullscreenchange', function () {
+    if (document.fullscreenElement) {
+      reenterTries = 0;
+      $('#reenter').classList.remove('show');
+      if (phase === 'run') resumeFlow();
+      return;
+    }
+    if ((phase === 'run' || phase === 'fail') && !allowExit) {
+      if (phase === 'run') pauseFlow();
+      $('#reenter').classList.add('show');
+      tryReenter();
+    }
+  });
+
+  /* 退出全屏后立刻抢回全屏；浏览器若要求用户手势，则等下一次点击/按键再抢 */
+  var reenterTries = 0;
+  function tryReenter() {
+    if (allowExit || document.fullscreenElement) return;
+    if (phase !== 'run' && phase !== 'fail') return;
+    if (reenterTries >= 8) return;
+    reenterTries++;
+    goFullscreen().then(function () {
+      if (document.fullscreenElement) {
+        reenterTries = 0;
+        $('#reenter').classList.remove('show');
+      } else if (!allowExit) {
+        setTimeout(tryReenter, 600);
+      }
+    });
+  }
+
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+    window.addEventListener(ev, function (e) {
+      if (document.fullscreenElement || allowExit) return;
+      if (phase !== 'run' && phase !== 'fail') return;
+      if (e.target && e.target.closest && e.target.closest('#escape-hint')) return;
+      reenterTries = 0;
+      goFullscreen();
+    }, { passive: true });
+  });
+
+  $('#reenter-btn').addEventListener('click', async function () {
+    $('#reenter').classList.remove('show');
+    await goFullscreen();
+  });
+
+  $('#start-btn').addEventListener('click', async function () {
+    await goFullscreen();
+    runSequence();
+  });
+
+  $('#retry').addEventListener('click', async function () {
+    await goFullscreen();
+    runSequence();
+  });
+
+  $('#escape-hint').addEventListener('click', async function () {
+    allowExit = true;
+    try { await document.exitFullscreen(); } catch (e) {}
+    $('#free-loops').textContent = attempts;
+    $('#free-time').textContent = totalElapsed.toFixed(1);
+    show('free');
+  });
+
+  $('#again').addEventListener('click', function () {
+    attempts = 0;
+    totalElapsed = 0;
+    show('start');
+  });
+
+  function fmtClock(ms) {
+    var s = Math.floor(ms / 1000);
+    var m = Math.floor(s / 60);
+    return String(m).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  setInterval(function () {
+    if (phase !== 'run' || paused) return;
+    clockEl.textContent = fmtClock(activeElapsed());
+    driftOnline();
+    if (Math.random() < 0.35) { fakeToday += 1; renderToday(); }
+  }, 700);
+
+  renderOnline();
+  renderToday();
+})();
+</script>
+</body>
+</html>
