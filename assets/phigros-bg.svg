@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200" viewBox="0 0 1600 1200">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b0916"/>
+      <stop offset="100%" stop-color="#030206"/>
+    </linearGradient>
+    <pattern id="tri" patternUnits="userSpaceOnUse" width="64" height="55.4">
+      <line x1="0" y1="0" x2="64" y2="0" stroke="rgba(143,230,255,0.07)" stroke-width="1"/>
+      <line x1="0" y1="55.4" x2="64" y2="55.4" stroke="rgba(143,230,255,0.07)" stroke-width="1"/>
+      <line x1="0" y1="0" x2="32" y2="55.4" stroke="rgba(143,230,255,0.07)" stroke-width="1"/>
+      <line x1="64" y1="0" x2="32" y2="55.4" stroke="rgba(143,230,255,0.07)" stroke-width="1"/>
+      <line x1="0" y1="55.4" x2="32" y2="0" stroke="rgba(143,230,255,0.07)" stroke-width="1"/>
+      <line x1="64" y1="55.4" x2="32" y2="0" stroke="rgba(143,230,255,0.07)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="1200" fill="url(#g)"/>
+  <rect width="1600" height="1200" fill="url(#tri)"/>
+  <path d="M100,400 L160,400 L130,320 Z" fill="rgba(143,230,255,0.12)"/>
+  <path d="M50,900 L110,900 L80,820 Z" fill="rgba(143,230,255,0.10)"/>
+  <path d="M1300,520 L1380,520 L1340,440 Z" fill="rgba(143,230,255,0.14)"/>
+  <path d="M1450,860 L1520,860 L1485,780 Z" fill="rgba(143,230,255,0.10)"/>
+  <path d="M800,200 L880,200 L840,120 Z" fill="rgba(143,230,255,0.08)"/>
+  <path d="M300,200 L360,200 L330,120 Z" fill="rgba(143,230,255,0.10)"/>
+  <path d="M1100,950 L1170,950 L1135,870 Z" fill="rgba(143,230,255,0.11)"/>
+  <path d="M60,600 L110,600 L85,520 Z" fill="rgba(143,230,255,0.09)"/>
+</svg>

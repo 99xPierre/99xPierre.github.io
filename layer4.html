@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>the missing lines</title>
+<link rel="stylesheet" href="style.css?v=11">
+</head>
+<body class="grid-scene">
+<div class="entry" id="entry">
+  <button class="verse" id="verse" type="button">What the light forgets, the void remembers.</button>
+  <div class="copied-note" id="copiedNote"></div>
+</div>
+
+<div class="board" id="board" aria-label="table"></div>
+<div class="msg board-msg" id="msg"></div>
+
+<a class="back" id="back" href="#">return</a>
+<div class="hint entry-hint" id="hint">some lines are missing</div>
+
+<script src="crypto.js?v=10"></script>
+<script>
+  var B64 = ['VlJNX09PXw==', 'QERNUkdGIw==', 'RU9FVFRBVg==', 'UlJTX0lFTw==', 'SFNXSEVUSQ==', 'VFNBJkIjRA=='];
+  var ROWS = B64.map(function (s) { return atob(s); });
+  var COPY_LINES = ROWS.concat(['VVV and VVV?', 'VO-OT']);
+
+  var entry = $('#entry');
+  var board = $('#board');
+  var msg = $('#msg');
+  var hint = $('#hint');
+  var back = $('#back');
+  var inputs = [];
+  var inTable = false;
+
+  for (var n = 0; n < 42; n++) {
+    var cell = document.createElement('div');
+    cell.className = 'cell';
+    var inp = document.createElement('input');
+    inp.type = 'text';
+    inp.maxLength = 1;
+    inp.autocomplete = 'off';
+    inp.spellcheck = false;
+    inp.dataset.i = n;
+    inp.setAttribute('aria-label', 'cell ' + (n + 1));
+    cell.appendChild(inp);
+    board.appendChild(cell);
+    inputs.push(inp);
+  }
+
+  var note = $('#copiedNote');
+  var noteTimer = 0;
+
+  function copyRandomLine() {
+    var line = COPY_LINES[Math.floor(Math.random() * COPY_LINES.length)];
+    var done = function () {
+      note.textContent = 'copied';
+      note.classList.add('show');
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(function () {
+        note.classList.remove('show');
+        note.textContent = '';
+      }, 900);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(line).then(done, function () { fallbackCopy(line, done); });
+    } else {
+      fallbackCopy(line, done);
+    }
+  }
+
+  $('#verse').addEventListener('click', copyRandomLine);
+
+  function openBoard() {
+    if (inTable) return;
+    inTable = true;
+    var solved = board.classList.contains('done');
+    document.body.classList.add('in-table');
+    entry.classList.add('gone');
+    board.classList.add('on');
+    back.classList.add('show');
+    hint.classList.remove('entry-hint');
+    hint.textContent = solved ? 'VVV' : 'fill every cell.';
+    document.title = solved ? 'VOID' : 'the missing lines';
+    if (!solved) setTimeout(function () { inputs[0].focus(); }, 520);
+  }
+
+  function closeBoard() {
+    if (!inTable) return;
+    inTable = false;
+    board.classList.remove('on');
+    entry.classList.remove('gone');
+    document.body.classList.remove('in-table');
+    back.classList.remove('show');
+    hint.classList.add('entry-hint');
+    hint.textContent = 'some lines are missing';
+    msg.textContent = '';
+    document.title = 'the missing lines';
+  }
+
+  hint.addEventListener('click', openBoard);
+  back.addEventListener('click', function (e) {
+    e.preventDefault();
+    if (inTable) closeBoard();
+    else fadeTo('index.html');
+  });
+
+  function checkBoard() {
+    for (var r = 0; r < 6; r++) {
+      var row = '';
+      for (var c = 0; c < 7; c++) row += inputs[r * 7 + c].value.toUpperCase();
+      if (row !== ROWS[r]) return fail();
+    }
+    succeed();
+  }
+
+  function fail() {
+    msg.className = 'msg err board-msg';
+    msg.textContent = 'wrong';
+    board.classList.remove('shake');
+    void board.offsetWidth;
+    board.classList.add('shake');
+  }
+
+  function cellAt(r, c) { return inputs[r * 7 + c].value.toUpperCase(); }
+
+  function markVoid() {
+    var r, c, i;
+    for (r = 0; r < 6; r++) {
+      for (c = 0; c <= 3; c++) {
+        if (cellAt(r, c) + cellAt(r, c + 1) + cellAt(r, c + 2) + cellAt(r, c + 3) === 'VOID') {
+          for (i = 0; i < 4; i++) inputs[r * 7 + c + i].classList.add('lit');
+        }
+      }
+    }
+    for (c = 0; c < 7; c++) {
+      for (r = 0; r <= 2; r++) {
+        if (cellAt(r, c) + cellAt(r + 1, c) + cellAt(r + 2, c) + cellAt(r + 3, c) === 'VOID') {
+          for (i = 0; i < 4; i++) inputs[(r + i) * 7 + c].classList.add('lit');
+        }
+      }
+    }
+  }
+
+  function succeed() {
+    board.classList.add('done');
+    inputs.forEach(function (inp) { inp.readOnly = true; });
+    markVoid();
+    document.title = 'VOID';
+    hint.textContent = 'VVV';
+  }
+
+  board.addEventListener('input', function (e) {
+    var inp = e.target;
+    if (!inp.value) return;
+    inp.value = inp.value.toUpperCase();
+    msg.textContent = '';
+    var next = inputs[+inp.dataset.i + 1];
+    if (next) next.focus();
+    if (inputs.every(function (x) { return x.value; })) checkBoard();
+  });
+
+  board.addEventListener('keydown', function (e) {
+    var inp = e.target;
+    var idx = +inp.dataset.i;
+    if (e.key === 'Backspace' && !inp.value && idx > 0) inputs[idx - 1].focus();
+    if (e.key === 'Enter') { e.preventDefault(); checkBoard(); }
+  });
+
+  board.addEventListener('paste', function (e) {
+    var txt = (e.clipboardData || window.clipboardData).getData('text');
+    txt = txt.replace(/\s+/g, '').toUpperCase();
+    if (!txt) return;
+    e.preventDefault();
+    if (txt.length >= 42) {
+      for (var k = 0; k < 42; k++) inputs[k].value = txt[k];
+      inputs[41].focus();
+    } else {
+      var start = Math.floor(+e.target.dataset.i / 7) * 7;
+      for (var k = 0; k < 7; k++) inputs[start + k].value = txt[k] || '';
+      var last = Math.min(start + 7, 41);
+      inputs[last].focus();
+    }
+    if (inputs.every(function (x) { return x.value; })) checkBoard();
+  });
+</script>
+
+<!-- ============================================================
+     Some lines are missing.
+     ============================================================ -->
+</body>
+</html>

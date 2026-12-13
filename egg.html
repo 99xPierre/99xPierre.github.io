@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>deep field</title>
+<link rel="stylesheet" href="egg.css?v=3">
+</head>
+<body>
+<canvas id="space" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+
+<div class="deep-status" id="status" aria-hidden="true"><span></span>DEEP FIELD / LISTENING</div>
+
+<div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+  <div class="intro-card">
+    <div class="intro-scan" aria-hidden="true"></div>
+    <div class="intro-mark" aria-hidden="true"></div>
+    <div class="intro-kicker">signal acquired</div>
+    <h1 id="introTitle">你终于抵达了这里</h1>
+    <p class="intro-text">
+      这里没有回声，也没有答案。<br>
+      和黑暗的深空说些话吧——<br>
+      它不会回应，但会替你记得。
+    </p>
+    <button id="enter" type="button">向深空说话</button>
+  </div>
+</div>
+
+<div class="composer" id="composer">
+  <div class="composer-line">
+    <input id="message" type="text" maxlength="120" placeholder="说点什么，深空不会保存…" autocomplete="off" spellcheck="false">
+    <button id="send" type="button" aria-label="发送">↑</button>
+  </div>
+  <div class="composer-hint">ENTER TO SEND · NOTHING IS SAVED</div>
+</div>
+
+<a class="egg-back" href="index.html">return</a>
+
+<script src="egg.js?v=3"></script>
+</body>
+</html>

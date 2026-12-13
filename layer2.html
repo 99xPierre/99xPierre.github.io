@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>a nihilist remembers</title>
+<link rel="stylesheet" href="style.css?v=11">
+</head>
+<body class="phigros">
+<div class="stage">
+  <div class="line long copyable" id="cipher">@R@H_01SLGL44TG?</div>
+</div>
+
+<a class="back" href="index.html">return</a>
+<div class="hint" id="hint" data-hints="Try for yourself.|Symbols are letters in disguise.|Two keys hide in coordinates.|Forward, then back.|Coordinates wrap at five.|What ends the question is not encrypted."></div>
+
+<script src="crypto.js?v=10"></script>
+<script>
+  bindCopy('#cipher');
+  showRandomHint('#hint');
+</script>
+
+<!-- ============================================================
+     The question is not the question.
+
+     symbols and numbers are only letters in disguise:
+       # = D    @ = K    _ = N    & = P
+       0 = Q    1 = U    2 = V    3 = X    4 = Y    5 = Z
+       ~ = W
+
+     the map:
+       P E A K S
+       B C D F G
+       H I L M N
+       O Q R T U
+       V W X Y Z
+
+     two keys hide in coordinates (row then column, 1-5):
+       forward:  24 15
+       backward: 11 12 13 14 15
+
+     the first moves forward, the second moves back.
+     coordinates wrap at five.
+     the archive never signs its name in plain letters.
+     the question keeps its final mark.
+     ============================================================ -->
+</body>
+</html>

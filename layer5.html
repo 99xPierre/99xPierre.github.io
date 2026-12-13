@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>complete</title>
+<link rel="stylesheet" href="style.css?v=12">
+</head>
+<body class="ending">
+<div class="ending-glow"></div>
+
+<div class="ending-stage" id="summary" role="button" tabindex="0" aria-label="copy a hint">
+  <div class="ending-kicker">game summary</div>
+  <h1 class="ending-title">
+    <span style="animation-delay:.20s">C</span><span style="animation-delay:.28s">O</span><span style="animation-delay:.36s">M</span><span style="animation-delay:.44s">P</span><span style="animation-delay:.52s">L</span><span style="animation-delay:.60s">E</span><span style="animation-delay:.68s">T</span><span style="animation-delay:.76s">E</span>
+  </h1>
+  <div class="ending-rule"></div>
+  <p class="ending-copy">
+    5 / 5 stages cleared<br>
+    5 / 5 keys recovered<br>
+    7 ciphers solved<br>
+    <span class="ending-ciphers">NATO / MORSE / CAESAR / NIHILIST / ZERO-WIDTH / GRID / RAIL-FENCE</span>
+  </p>
+</div>
+
+<div class="ending-copy-note" id="copyNote">click the summary — it will give you a way back</div>
+
+<a class="back" href="index.html">return</a>
+
+<script src="crypto.js?v=10"></script>
+<script>
+  var summary = document.getElementById('summary');
+  var note = document.getElementById('copyNote');
+  var timer;
+
+  var HINT = 'GO BACK BEFORE THE LIGHT.\nTHE DEEP IS STILL LISTENING.';
+
+  function copied() {
+    note.textContent = 'hint copied — go back before the light';
+    note.classList.add('show');
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      note.textContent = 'click the summary — it will give you a way back';
+      note.classList.remove('show');
+    }, 2600);
+  }
+
+  function copyHint() {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(HINT).then(copied, function () { fallbackCopy(HINT, copied); });
+    } else {
+      fallbackCopy(HINT, copied);
+    }
+  }
+
+  summary.addEventListener('click', copyHint);
+  summary.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      copyHint();
+    }
+  });
+</script>
+
+<!-- ============================================================
+     The summary is the door.
+     ============================================================ -->
+</body>
+</html>

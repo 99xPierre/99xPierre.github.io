@@ -1,0 +1,590 @@
+@charset "utf-8";
+
+:root {
+  --fg: #cfd6e2;
+  --dim: #4c5666;
+  --line: rgba(255, 255, 255, 0.12);
+  --cyan: #8fe6ff;
+  --err: #ff5068;
+  --ok: #78f0a8;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  background: #0a0714;
+  color: var(--fg);
+  font-family: 'Consolas', 'SFMono-Regular', 'Menlo', 'Courier New', monospace;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  overflow: hidden;
+  background: #0a0714 url('assets/triangle-bg.svg') center center / cover no-repeat fixed;
+  animation: pageIn .5s ease;
+}
+
+@keyframes pageIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 轻微暗角，保证中央文字可读 */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(0, 0, 0, 0.08) 0%,
+    rgba(0, 0, 0, 0.32) 68%,
+    rgba(0, 0, 0, 0.6) 100%
+  );
+}
+
+/* 屏幕中央唯一的内容行 */
+.stage {
+  position: relative;
+  z-index: 2;
+  width: min(760px, 90vw);
+  text-align: center;
+}
+
+.line {
+  font-size: 15px;
+  line-height: 2;
+  letter-spacing: 2px;
+  color: #e8eef9;
+  word-break: break-all;
+  user-select: text;
+  text-shadow: 0 0 24px rgba(140, 190, 255, 0.22);
+}
+
+.line.long { font-size: 14px; letter-spacing: 1.5px; }
+.line.data { display: inline-block; white-space: pre-wrap; text-align: left; }
+.line.faint { color: var(--dim); letter-spacing: 6px; }
+
+a.line {
+  display: inline-block;
+  color: var(--fg);
+  text-decoration: none;
+  cursor: pointer;
+  letter-spacing: 14px;
+  font-size: 24px;
+  transition: color .3s, letter-spacing .3s;
+}
+a.line:hover { color: #fff; letter-spacing: 18px; }
+
+/* 无边框输入行 */
+input[type=text] {
+  display: block;
+  width: 100%;
+  margin-top: 42px;
+  padding: 6px 0 10px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  letter-spacing: 3px;
+  text-align: center;
+  outline: none;
+  caret-color: var(--cyan);
+  transition: border-color .3s, box-shadow .3s;
+}
+
+input[type=text]::placeholder { color: rgba(255, 255, 255, 0.13); letter-spacing: 4px; }
+
+input[type=text]:focus {
+  border-bottom-color: rgba(143, 230, 255, 0.55);
+  box-shadow: 0 8px 26px -14px rgba(143, 230, 255, 0.65);
+}
+
+.msg {
+  margin-top: 18px;
+  min-height: 16px;
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+.msg.err { color: var(--err); }
+.msg.ok { color: var(--ok); }
+
+button[hidden] { display: none; }
+
+/* ===== 错误：全屏边缘红闪一次 ===== */
+.flash-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 40, 70, 0) 52%,
+    rgba(255, 40, 70, 0.26) 78%,
+    rgba(255, 40, 70, 0.80) 100%
+  );
+}
+.flash-layer.on { animation: edgeFlash 0.65s ease-out; }
+@keyframes edgeFlash {
+  0%   { opacity: 0; }
+  16%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+input[type=text].bad { animation: inputBad 0.65s ease-out; }
+@keyframes inputBad {
+  0%   { border-bottom-color: rgba(255, 80, 104, 0.9); }
+  100% { border-bottom-color: var(--line); }
+}
+
+/* ===== 谜题页返回主界面 ===== */
+.back {
+  position: fixed;
+  left: 28px;
+  bottom: 22px;
+  z-index: 6;
+  padding: 10px 16px;
+  font-size: 15px;
+  letter-spacing: 4px;
+  color: rgba(255, 255, 255, 0.55);
+  text-decoration: none;
+  transition: color .3s, background .3s, opacity .35s;
+}
+.back:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* ===== Phigros 式单句 hint（每次随机一句） ===== */
+.hint {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  z-index: 5;
+  max-width: 80vw;
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.30);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ===== 可点击复制 ===== */
+.copyable {
+  cursor: pointer;
+  transition: color .25s, text-shadow .25s;
+}
+.copyable:hover {
+  color: #fff;
+  text-shadow: 0 0 22px rgba(143, 230, 255, 0.45);
+}
+.copyable.copied { color: var(--cyan); }
+
+/* ===== 第 5 关：三角形背景，点击进入表格 ===== */
+body.grid-scene,
+body.phigros {
+  background:
+    url('assets/tri-field.svg') 0 0 / 100% 100% no-repeat,
+    #04070f;
+}
+body.grid-scene::after,
+body.phigros::after {
+  display: block;
+  background: radial-gradient(
+    ellipse at 50% 46%,
+    rgba(0, 0, 0, 0) 34%,
+    rgba(0, 0, 0, 0.44) 100%
+  );
+}
+
+/* 初始：屏幕中央一句可点击的句子 */
+.entry {
+  position: fixed;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  width: min(760px, 84vw);
+  text-align: center;
+  z-index: 3;
+  transition: opacity .5s ease, filter .5s ease, transform .5s ease;
+}
+.entry.gone {
+  opacity: 0;
+  filter: blur(10px);
+  transform: translate(-50%, -48%);
+  pointer-events: none;
+}
+
+.verse {
+  appearance: none;
+  border: 0;
+  padding: 8px 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 20px;
+  line-height: 1.9;
+  letter-spacing: 3px;
+  color: rgba(232, 238, 249, 0.86);
+  text-shadow: 0 0 28px rgba(140, 190, 255, 0.18);
+  cursor: pointer;
+  transition: color .3s, text-shadow .3s;
+}
+.verse:hover {
+  color: #fff;
+  text-shadow: 0 0 36px rgba(143, 230, 255, 0.40);
+}
+
+.copied-note {
+  margin-top: 10px;
+  min-height: 14px;
+  font-size: 9px;
+  letter-spacing: 4px;
+  color: rgba(143, 230, 255, 0);
+  transition: color .3s ease;
+}
+.copied-note.show { color: rgba(143, 230, 255, 0.55); }
+
+/* return 始终可见：初始界面回主界面，表格界面回初始 */
+
+/* 底部微光入口：几乎看不见，可点击 */
+.hint.entry-hint {
+  pointer-events: auto;
+  cursor: pointer;
+  color: rgba(255, 255, 255, 0.17);
+  text-shadow: 0 0 10px rgba(143, 230, 255, 0.10);
+  animation: hintBreath 8s ease-in-out infinite;
+  transition: color .4s, text-shadow .4s;
+}
+.hint.entry-hint:hover {
+  color: rgba(205, 240, 255, 0.34);
+  text-shadow: 0 0 18px rgba(143, 230, 255, 0.24);
+}
+@keyframes hintBreath {
+  0%, 100% { opacity: .7; }
+  50% { opacity: 1; }
+}
+
+/* 背景中的 6×7 填字表 */
+.board {
+  position: fixed;
+  left: 50%;
+  top: 56%;
+  transform: translate(-50%, -50%) scale(0.94);
+  display: grid;
+  grid-template-columns: repeat(7, 52px);
+  gap: 6px;
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .5s ease, transform .55s ease;
+}
+.board.on {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  pointer-events: auto;
+}
+
+.cell input {
+  width: 100%;
+  height: 52px;
+  margin: 0;
+  padding: 0;
+  background: rgba(9, 16, 30, 0.5);
+  border: 1px solid rgba(120, 180, 230, 0.16);
+  border-radius: 2px;
+  color: #dbe6f5;
+  font-family: inherit;
+  font-size: 17px;
+  text-align: center;
+  outline: none;
+  caret-color: var(--cyan);
+  transition: border-color .25s, background .25s, color .6s;
+}
+.cell input:focus {
+  border-color: rgba(143, 230, 255, 0.70);
+  background: rgba(22, 46, 80, 0.55);
+  box-shadow: 0 0 20px rgba(143, 230, 255, 0.16);
+}
+
+.board.done .cell input {
+  color: rgba(205, 225, 250, 0.50);
+  border-color: rgba(120, 180, 230, 0.08);
+  background: transparent;
+  box-shadow: none;
+}
+
+.board.shake { animation: boardShake .38s ease; }
+@keyframes boardShake {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  25% { transform: translate(calc(-50% - 5px), -50%) scale(1); }
+  75% { transform: translate(calc(-50% + 5px), -50%) scale(1); }
+}
+
+.board-msg {
+  position: fixed;
+  left: 50%;
+  top: calc(56% + 192px);
+  transform: translateX(-50%);
+  z-index: 4;
+  margin: 0;
+}
+
+/* 正确后：表格里的 V / O / I / D 发光 */
+.board.done .cell input.lit {
+  color: #bdf1ff;
+  border-color: rgba(143, 230, 255, 0.55);
+  background: rgba(20, 46, 78, 0.35);
+  box-shadow: 0 0 18px rgba(143, 230, 255, 0.22);
+  text-shadow: 0 0 14px rgba(143, 230, 255, 0.85);
+  animation: litPulse 3.2s ease-in-out infinite;
+}
+@keyframes litPulse {
+  0%, 100% { text-shadow: 0 0 10px rgba(143, 230, 255, 0.55); }
+  50% { text-shadow: 0 0 22px rgba(143, 230, 255, 0.95); }
+}
+
+/* 第 1 层：行星背景 + 暗角 */
+body.scene {
+  background: #05060c;
+}
+
+/* 源码中可见的 <img>，便于右键另存 */
+.scene-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+.scene-bg img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* 极轻抗锯齿，消除缩放时的星点摩尔纹（肉眼不可见） */
+  filter: blur(0.35px);
+}
+body.scene::after { display: none; }
+
+/* 第 1 层：内容沉到底部，让行星完整露出 */
+body.scene .stage {
+  position: fixed;
+  left: 50%;
+  bottom: 8vh;
+  transform: translateX(-50%);
+  width: min(680px, 86vw);
+}
+body.scene input[type=text] {
+  margin-top: 0;
+  border-bottom-color: rgba(255, 255, 255, 0.34);
+}
+body.scene input[type=text]::placeholder { color: rgba(255, 255, 255, 0.50); }
+body.scene::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      to top,
+      rgba(2, 4, 9, 0.92) 0%,
+      rgba(2, 4, 9, 0.62) 12%,
+      rgba(2, 4, 9, 0.18) 26%,
+      rgba(2, 4, 9, 0) 40%
+    ),
+    radial-gradient(
+      ellipse at 50% 45%,
+      rgba(0, 0, 0, 0) 20%,
+      rgba(0, 0, 0, 0.55) 60%,
+      rgba(0, 0, 0, 0.95) 100%
+    );
+}
+
+@media (max-width: 560px) {
+  body { padding: 20px; }
+  .line { font-size: 12.5px; letter-spacing: 1.2px; }
+  .line.long { font-size: 11px; }
+  a.line { font-size: 20px; letter-spacing: 10px; }
+  input[type=text] { margin-top: 28px; font-size: 12.5px; }
+  .back { font-size: 13px; padding: 8px 10px; }
+  .hint { bottom: 76px; font-size: 9px; letter-spacing: 1.5px; }
+  .verse { font-size: 14px; letter-spacing: 1.5px; }
+  .board { grid-template-columns: repeat(7, 40px); gap: 5px; }
+  .cell input { height: 40px; font-size: 14px; }
+  .board-msg { top: calc(56% + 156px); }
+  .ending-copy-note { font-size: 8px; letter-spacing: 2px; }
+}
+
+/* ===== 结局：恢复完成 ===== */
+body.ending {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #04060c;
+}
+body.ending::after {
+  background:
+    radial-gradient(
+      ellipse at 50% 42%,
+      rgba(23, 54, 96, 0.20) 0%,
+      rgba(4, 6, 12, 0) 58%
+    ),
+    radial-gradient(
+      ellipse at 50% 52%,
+      rgba(0, 0, 0, 0) 28%,
+      rgba(0, 0, 0, 0.72) 100%
+    );
+}
+
+.ending-glow {
+  position: fixed;
+  left: 50%;
+  top: 41%;
+  width: 74vmin;
+  height: 74vmin;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(143, 230, 255, 0.10) 0%,
+    rgba(80, 140, 220, 0.045) 36%,
+    rgba(4, 6, 12, 0) 68%
+  );
+  filter: blur(22px);
+  pointer-events: none;
+  z-index: 0;
+  animation: endingBreath 10s ease-in-out infinite;
+}
+
+.ending-stage {
+  position: relative;
+  z-index: 2;
+  width: min(780px, 88vw);
+  text-align: center;
+}
+
+.ending-kicker {
+  font-size: 9px;
+  letter-spacing: 8px;
+  color: rgba(143, 230, 255, 0.34);
+  text-transform: uppercase;
+  opacity: 0;
+  animation: fadeUp 1.2s ease .15s forwards;
+}
+
+.ending-title {
+  margin: 18px 0 0;
+  font-size: clamp(28px, 4.4vw, 52px);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #e8f4ff;
+}
+.ending-title span {
+  display: inline-block;
+  margin: 0 .12em;
+  opacity: 0;
+  filter: blur(10px);
+  transform: translateY(10px);
+  text-shadow:
+    0 0 30px rgba(143, 230, 255, 0.36),
+    0 0 90px rgba(90, 160, 255, 0.18);
+  animation: letterIn 1s cubic-bezier(.2, .7, .2, 1) forwards;
+}
+
+.ending-rule {
+  height: 1px;
+  width: 0;
+  margin: 26px auto 0;
+  background: linear-gradient(
+    90deg,
+    rgba(143, 230, 255, 0) 0%,
+    rgba(143, 230, 255, 0.72) 50%,
+    rgba(143, 230, 255, 0) 100%
+  );
+  animation: ruleIn 1.7s cubic-bezier(.2, .7, .2, 1) .95s forwards;
+}
+
+.ending-copy {
+  margin-top: 30px;
+  font-size: 13px;
+  line-height: 2.35;
+  letter-spacing: 1.6px;
+  color: rgba(207, 214, 226, 0.58);
+  opacity: 0;
+  animation: fadeUp 1.8s ease 1.55s forwards;
+}
+
+.ending-ciphers {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 10px;
+  letter-spacing: 2.2px;
+  color: rgba(143, 230, 255, 0.38);
+}
+
+.ending-stage[role="button"] {
+  cursor: pointer;
+}
+.ending-stage[role="button"]:focus-visible {
+  outline: 1px solid rgba(143, 230, 255, 0.35);
+  outline-offset: 18px;
+}
+
+.ending-copy-note {
+  position: relative;
+  z-index: 2;
+  margin-top: 18px;
+  font-size: 9px;
+  letter-spacing: 4px;
+  color: rgba(143, 230, 255, 0.20);
+  text-transform: uppercase;
+  user-select: none;
+  transition: color .3s ease;
+}
+.ending-copy-note.show { color: rgba(143, 230, 255, 0.65); }
+
+body.ending .back { user-select: none; }
+
+@keyframes letterIn {
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+@keyframes ruleIn {
+  to { width: min(420px, 70%); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes endingBreath {
+  0%, 100% { opacity: .55; transform: translate(-50%, -50%) scale(.92); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+}
+
+/* ===== Phigros 式三角形网格背景（谜题页）===== */
+body.phigros .stage {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  margin-top: 0;
+}
+body.phigros .line {
+  text-shadow: 0 0 20px rgba(143, 230, 255, 0.25);
+}
+body.phigros .line.long { font-size: 15px; }

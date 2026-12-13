@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>before the light</title>
+<link rel="stylesheet" href="style.css?v=11">
+</head>
+<body class="scene">
+<div class="scene-bg"><img src="assets/planet-scene.png" alt=""></div>
+<div class="flash-layer" id="flash"></div>
+
+<div class="stage">
+  <input type="text" id="answer" placeholder="enter key" autocomplete="off" spellcheck="false">
+  <div class="msg" id="msg"></div>
+</div>
+
+<script src="crypto.js?v=10"></script>
+<script>
+  var ROUTES = [
+    { h: 'b78e1db77bbba913db205e0bb6437431c7113295de7d204cb9f00a442ab4b23a', n: 'layer1.html', o: { upper: true, stripSpaces: true } },
+    { h: '5d2e9aee7d70820e2770a5e06e86265105793ebec22875b583cc1ac42f1bfbc8', n: 'layer2.html', o: { upper: true } },
+    { h: '59fd67b26392270097ab34a00f83c2a6ad584509916818430a9b3b0c72eeaaf1', n: 'layer3.html', o: { upper: true, stripSpaces: true } },
+    { h: '1ce30e7ff708f5e12219cdca540a5e4951e44b4fab5fa8b4bae1155c46408d97', n: 'layer4.html', o: { upper: true, stripSpaces: true } },
+    { h: '015085a35cc299461159461620e7359fc3704178af0ce1d451cdf046ac23204b', n: 'layer5.html', o: { upper: true, stripSpaces: true } },
+    { h: 'b76f68526567c9d763ae11516af54408fed875da9b830670a21dc49318167276', n: 'egg.html', o: { upper: true, stripSpaces: true } }
+  ];
+
+  var input = $('#answer');
+  var msg = $('#msg');
+  var flash = $('#flash');
+  var locked = false;
+
+  function fail() {
+    msg.className = 'msg err';
+    msg.textContent = 'wrong key';
+    flash.classList.remove('on');
+    void flash.offsetWidth;
+    flash.classList.add('on');
+    input.classList.remove('bad');
+    void input.offsetWidth;
+    input.classList.add('bad');
+    input.select();
+  }
+
+  function submit() {
+    if (locked) return;
+    var v = input.value;
+    if (!v.trim()) { fail(); return; }
+
+    for (var i = 0; i < ROUTES.length; i++) {
+      if (checkAnswer(v, ROUTES[i].h, ROUTES[i].o)) {
+        locked = true;
+        msg.className = 'msg ok';
+        msg.textContent = '';
+        fadeTo(ROUTES[i].n);
+        return;
+      }
+    }
+    fail();
+  }
+
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+</script>
+
+<!-- Hint: if FFT seems stuck, run this locally:
+
+import numpy as np
+from PIL import Image
+input_path = r"Your Path"
+output_path = r"Your Path"
+img = Image.open(input_path).convert("L")
+arr = np.asarray(img, dtype=np.float64)
+f = np.fft.fft2(arr)
+fshift = np.fft.fftshift(f)
+magnitude = np.abs(fshift)
+magnitude_spectrum = np.log1p(magnitude)
+norm = ((magnitude_spectrum - magnitude_spectrum.min()) / (magnitude_spectrum.max() - magnitude_spectrum.min()) * 255).astype(np.uint8)
+Image.fromarray(norm).save(output_path)
+print("Saved FFT magnitude spectrum to:", output_path)
+
+-->
+</body>
+</html>
